@@ -1,0 +1,11 @@
+# Python specific
+__pycache__/
+*.pyc
+
+# Compiled files from your lexer
+# We want to track the source (.l) but not the compiled output
+*.exe
+*.c
+
+# Virtual environment
+venv/

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python to C Converter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&family=Fira+Code&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #1a1b26;
+            --pane-bg: #24283b;
+            --text-color: #c0caf5;
+            --primary-color: #7aa2f7;
+            --error-color: #f7768e;
+            --border-color: #414868;
+        }
+
+        html {
+            height: 100%;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100%;
+            justify-content: center;
+            box-sizing: border-box;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .container {
+            display: flex;
+            gap: 2rem;
+            width: 100%;
+            max-width: 1400px;
+            flex-grow: 1; /* <-- This is the new line that makes the panes taller */
+        }
+
+        .code-pane {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--pane-bg);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .pane-header {
+            padding: 0.75rem 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .pane-header h3 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 400;
+        }
+
+        textarea, pre {
+            flex-grow: 1;
+            font-family: 'Fira Code', monospace;
+            font-size: 14px;
+            color: var(--text-color);
+            background: none;
+            border: none;
+            padding: 1.25rem;
+            margin: 0;
+            box-sizing: border-box;
+            resize: none;
+            outline: none;
+        }
+
+        pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        textarea::placeholder {
+            color: #565f89;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 1.5rem;
+            width: 100%;
+        }
+
+        button {
+            font-family: 'Poppins', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            color: white;
+            background-color: var(--primary-color);
+            border: none;
+            border-radius: 8px;
+            padding: 0.75rem 2rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        button:hover {
+            background-color: #5a7fd4;
+        }
+        
+        button:disabled {
+            background-color: #565f89;
+            cursor: not-allowed;
+        }
+        
+        #copy-btn {
+             background-color: #414868;
+        }
+        #copy-btn:hover {
+             background-color: #565f89;
+        }
+
+        .error-message {
+            color: var(--error-color);
+            margin-top: 1rem;
+            font-weight: 600;
+            min-height: 24px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Python to C Converter</h1>
+        <p>Convert your Python scripts to C code seamlessly</p>
+    </div>
+
+    <div class="container">
+        <div class="code-pane">
+            <div class="pane-header">
+                <h3>Python Input 🐍</h3>
+            </div>
+            <textarea id="python-input" placeholder="a = 10&#10;if a > 5:&#10;    print(a + 5)&#10;else:&#10;    print('Less than 5')"></textarea>
+        </div>
+        <div class="code-pane">
+            <div class="pane-header">
+                <h3>C Output ⚙️</h3>
+                <button id="copy-btn">Copy</button>
+            </div>
+            <pre><code id="c-output"></code></pre>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="convert-btn">Convert</button>
+    </div>
+    
+    <div id="error-message" class="error-message"></div>
+
+    <script>
+        const convertBtn = document.getElementById('convert-btn');
+        const copyBtn = document.getElementById('copy-btn');
+        const pythonInput = document.getElementById('python-input');
+        const cOutput = document.getElementById('c-output');
+        const errorMessage = document.getElementById('error-message');
+
+        convertBtn.addEventListener('click', async () => {
+            const code = pythonInput.value;
+            errorMessage.textContent = '';
+            cOutput.textContent = '';
+            
+            // Set loading state
+            convertBtn.disabled = true;
+            convertBtn.textContent = 'Converting...';
+
+            try {
+                const response = await fetch('/convert', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code: code })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    cOutput.textContent = result.c_code;
+                } else {
+                    errorMessage.textContent = `Error: ${result.error}`;
+                }
+            } catch (error) {
+                errorMessage.textContent = `Network or server error. Please try again.`;
+            } finally {
+                // Reset button state
+                convertBtn.disabled = false;
+                convertBtn.textContent = 'Convert';
+            }
+        });
+
+        copyBtn.addEventListener('click', () => {
+            const codeToCopy = cOutput.textContent;
+            if (codeToCopy) {
+                navigator.clipboard.writeText(codeToCopy).then(() => {
+                    copyBtn.textContent = 'Copied!';
+                    setTimeout(() => {
+                        copyBtn.textContent = 'Copy';
+                    }, 2000);
+                }).catch(err => {
+                    errorMessage.textContent = 'Failed to copy code.';
+                });
+            }
+        });
+    </script>
+</body>
+</html>
